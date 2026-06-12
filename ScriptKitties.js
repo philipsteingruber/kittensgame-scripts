@@ -1126,11 +1126,9 @@ SK.Tasks = class {
         const farmerJobRef = game.village.jobs.find(j => j.name === 'farmer');
         if (farmerJobRef && farmerJobRef.value > 0) {
             const catnipRes = game.resPool.get('catnip');
-            if (catnipRes.perTickCached > 0) {
-                const perFarmerRate = farmerJobRef.modifiers.catnip * (1 + game.getEffect('catnipRatio')) * fugit;
-                const nonFarmerCatnip = catnipRes.perTickCached - farmerJobRef.value * perFarmerRate;
-                floors.farmer = Math.ceil(Math.max(0, -nonFarmerCatnip / perFarmerRate));
-            }
+            const perFarmerRate = farmerJobRef.modifiers.catnip * (1 + game.getEffect('catnipRatio')) * fugit;
+            const nonFarmerCatnip = catnipRes.perTickCached - farmerJobRef.value * perFarmerRate;
+            floors.farmer = Math.ceil(Math.max(0, -nonFarmerCatnip / perFarmerRate));
         }
 
         /**
@@ -1151,6 +1149,7 @@ SK.Tasks = class {
             if (! job.unlocked || ! jobRatio[job.name]) continue;
             let minimum = Math.floor(jobRatio[job.name] * kittens / 2);
             if (limits[job.name]) minimum = Math.min(minimum, limits[job.name]);
+            if (floors[job.name] !== undefined) minimum = Math.max(minimum, floors[job.name]);
             if (job.value < minimum) needs[job.name] = minimum - job.value;
             if (job.name === 'farmer' && game.resPool.get('catnip').perTickCached < 0) {
                 needs[job.name] ||= 1; // if we're starving, add a farmer
