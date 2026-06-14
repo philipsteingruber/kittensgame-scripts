@@ -1,4 +1,5 @@
 # ScriptKitties
+
 A script to automate playing the addicting [Kittens Game](https://kittensgame.com/web/).
 
 Note: This was a fork from the script MaPaul1977 originally made with some modifications by araemo, and others by Tsolron.
@@ -9,7 +10,7 @@ Note: This is a _total_ overhaul of the above.
 
 If you want to use this, you need to load it into the browser. The easiest way is to create a bookmarklet like the following, and run it after loading the game. However, Github doesn't like people using it as a hosting solution, so they've deliberately broken the ability to use it for that. However, [jsDelivr](https://www.jsdelivr.com/), offers a free CDN solution for GitHub repos, so you can use the follow.
 
-    javascript:(function(){var d=document,s=d.createElement('script');s.src='https://cdn.jsdelivr.net/gh/JonathanBeverley/KittensGame/ScriptKitties.js';d.body.appendChild(s);})();
+    javascript:(function(){var d=document,s=d.createElement('script');s.src='https://cdn.jsdelivr.net/gh/philipsteingruber/kittensgame-scripts/ScriptKitties.js';d.body.appendChild(s);})();
 
 Alternatively, you can paste the contents of the script into the developer console. If you use TamperMonkey, or similar, you can use [autoload.user.js](autoload.user.js).
 
@@ -58,6 +59,7 @@ You can use this script as much or as little as you like, but if you turn on all
 Enjoy!
 
 ## Minor Options
+
 These are a set of smaller options that do not warrant space in the main UI. Most are fairly obvious, primarily due to the longer names allowed by the menu.
 
 Praise After Religion: If Auto Religion determines that all options are limited by capacity, it will turn on Auto Praise. Note that it will not turn it back off when storage increases.
@@ -67,6 +69,7 @@ Conserve Exotic Resources: Prevents Auto Science and Auto Upgrade from using rel
 Unicorn Ivory Optimization: By default, Auto Unicorn optimizes for Tears, later on, Ivory becomes the limiting factor, and this option tells it to switch to that.
 
 ## What does Auto Play do?
+
 Auto Play is a series of scripts for fully automating parts of mid, late, and endgame. They are customized to my game state at the point I needed them. If they do not seem to work, check the console. They are likely to have more bugs than the rest of the code. Most of them are intended to run reset-to-reset, and if you permit Auto Play to reset, they can run unattended for hours or weeks.
 
 Fast Paragon: rapidly resets (~40 minutes) with near max housing, five chronospheres, and flux condensator.
@@ -79,13 +82,15 @@ Hoglagame - {Hunt,Mint,Trade}: very rapid resets for the post 100-CS era. The su
 
 CryEngine: cry some more. (note: does not usefully manage HG)
 
-## Tsolron's notable modifications:
+## Tsolron's notable modifications
+
 * Can autocraft resources without also auto-crafting furs to Parchment (or others in that line)
 * If Blueprints are selected, will only craft Compendiums if there are not enough to make Blueprints
 * Will auto-build buildings even if you haven't unlocked some of them
 * Fixed building selection pop-up so all buildings appear on-screen
 
-## Jonathan's notable modifications:
+## Jonathan's notable modifications
+
 * Building list is dynamically populated from game data
 * Crafting from Science and Culture tries to maintain a large stockpile for the user
 * Better handling of crafting that takes multiple inputs (steel, alloy, ...)
@@ -94,7 +99,8 @@ CryEngine: cry some more. (note: does not usefully manage HG)
 * Numerous bugfixes, most of which are for bugs he introduced.
 
 ## Important Considerations
-* Some scripts can starve other scripts of resources. Most obvious is that "Auto Religion" will never do anything if "Auto Praise" is on. More subtly, since "Auto Craft" only uses capped resources, it won't generate Steel or Alloy until "Auto Build" is done with them. 
+
+* Some scripts can starve other scripts of resources. Most obvious is that "Auto Religion" will never do anything if "Auto Praise" is on. More subtly, since "Auto Craft" only uses capped resources, it won't generate Steel or Alloy until "Auto Build" is done with them.
 * "Auto Cycle" won't stop just because the fabric of spacetime is melting due to chronoheat. Build some Furnaces.
 * Try to keep Coal generation less than Iron generation so that Plates get crafted.
 * Early game, the script will make poor choices, because it does what is cheapest.
@@ -105,11 +111,11 @@ A huge thanks to the authors of both AutoKittens and KittenScientists for some o
 
 Thanks also go out to each of these reddit users for their help!
 
-- Patashu
-- Saucistophe
-- Trezzie
-- DamianDavis
-- curiouscorncob
-- hughperman
-- dbsps
-- kbob
+* Patashu
+* Saucistophe
+* Trezzie
+* DamianDavis
+* curiouscorncob
+* hughperman
+* dbsps
+* kbob
