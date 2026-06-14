@@ -1119,16 +1119,19 @@ SK.Tasks = class {
             }
         }
 
-        // Catnip positivity guard: prevent firing farmers below the count needed
-        // to keep catnip rate non-negative. Uses job.modifiers.catnip (base
-        // per-tick contribution per farmer) scaled by catnipRatio and fugit.
-        const floors = {};
+        // Catnip positivity guard: keep enough farmers that catnip stays positive.
+        // Computed even when farmer.value === 0 so recovery from zero is immediate.
+        // Floor is rawFloor+1 to maintain a positive margin above break-even.
+        const catnipRes = game.resPool.get('catnip');
         const farmerJobRef = game.village.jobs.find(j => j.name === 'farmer');
-        if (farmerJobRef && farmerJobRef.value > 0) {
-            const catnipRes = game.resPool.get('catnip');
-            const perFarmerRate = farmerJobRef.modifiers.catnip * (1 + game.getEffect('catnipRatio')) * fugit;
+        const perFarmerRate = farmerJobRef
+            ? farmerJobRef.modifiers.catnip * (1 + game.getEffect('catnipRatio')) * fugit
+            : 0;
+        const floors = {};
+        if (farmerJobRef && perFarmerRate > 0) {
             const nonFarmerCatnip = catnipRes.perTickCached - farmerJobRef.value * perFarmerRate;
-            floors.farmer = Math.ceil(Math.max(0, -nonFarmerCatnip / perFarmerRate));
+            const rawFloor = Math.ceil(Math.max(0, -nonFarmerCatnip / perFarmerRate));
+            if (rawFloor > 0) floors.farmer = rawFloor + 1;
         }
 
         /**
@@ -1151,8 +1154,13 @@ SK.Tasks = class {
             if (limits[job.name]) minimum = Math.min(minimum, limits[job.name]);
             if (floors[job.name] !== undefined) minimum = Math.max(minimum, floors[job.name]);
             if (job.value < minimum) needs[job.name] = minimum - job.value;
-            if (job.name === 'farmer' && game.resPool.get('catnip').perTickCached < 0) {
-                needs[job.name] ||= 1; // if we're starving, add a farmer
+            if (job.name === 'farmer' && catnipRes.perTickCached < 0) {
+                // Fallback: floor should have caught this, but guard against edge cases
+                // (e.g. perFarmerRate=0) by ensuring needs covers the full deficit.
+                const farmersNeeded = perFarmerRate > 0
+                    ? Math.ceil(-catnipRes.perTickCached / perFarmerRate) + 1
+                    : 1;
+                needs[job.name] = Math.max(needs[job.name] || 0, farmersNeeded);
             }
         }
 

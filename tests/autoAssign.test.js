@@ -165,9 +165,9 @@ describe("smartAssign — catnip positivity guard", () => {
     expect(farmerCount()).toBe(20);
   });
 
-  it("fires farmers only down to the count needed to keep catnip non-negative", () => {
+  it("fires farmers only down to floor+1 to maintain a positive catnip buffer", () => {
     // farmer=10, perTickCached=2  →  nonFarmerCatnip = 2 - 10*1 = -8
-    //   → farmerFloor = ceil(8) = 8  (can fire 2)
+    //   → rawFloor = ceil(8) = 8, farmerFloor = 8+1 = 9  (can fire only 1)
     // Other jobs need filling; untilNeed steals from farmers until floor reached.
     const { tasks } = makeTasks({
       freeKittens: 0,
@@ -176,7 +176,7 @@ describe("smartAssign — catnip positivity guard", () => {
     });
     tasks.smartAssign();
 
-    expect(farmerCount()).toBe(8);
+    expect(farmerCount()).toBe(9);
   });
 
   it("fires farmers freely when non-farmer catnip is sufficient to stay positive", () => {
@@ -208,13 +208,26 @@ describe("smartAssign — catnip positivity guard", () => {
     expect(farmerCount()).toBe(20);
   });
 
-  it("adds farmers up to the catnip-safe floor when free kittens are available", () => {
-    // Bug: floor was only used to block stealing; it was not fed into the needs
-    // minimum, so recovery was capped at +1 per run by the starvation guard.
+  it("with 0 farmers and enough free kittens, assigns deficit+1 farmers immediately", () => {
+    // farmer=0, perTickCached=-3  →  nonFarmerCatnip = -3 - 0*1 = -3
+    //   → rawFloor = ceil(3) = 3, farmerFloor = 4
+    // With 10 free kittens available, should assign 4 in one run.
+    // Old code: guard gated on farmer.value > 0, so floor never computed;
+    //           starvation backup only added 1 → farmerCount stayed at 1.
+    const { tasks } = makeTasks({
+      freeKittens: 10,
+      resources: { catnip: { value: 100, maxValue: 1000, perTickCached: -3 } },
+    });
+    tasks.smartAssign();
+
+    expect(farmerCount()).toBe(4);
+  });
+
+  it("adds farmers up to floor+1 when free kittens are available", () => {
     // farmer=1, perTickCached=-2  →  nonFarmerCatnip = -2 - 1*1 = -3
-    //   → farmerFloor = ceil(3) = 3  (need 2 more; 10 free kittens are available)
-    // Without the fix: starvation guard adds only 1 → total = 2.
-    // With the fix: minimum = max(0, floor=3) → needs 2 more → total = 3.
+    //   → rawFloor = ceil(3) = 3, farmerFloor = 3+1 = 4  (need 3 more; 10 free kittens)
+    // Without the +1: floor=3 → needs 2 more → total = 3.
+    // With the +1:    floor=4 → needs 3 more → total = 4.
     const { tasks } = makeTasks({
       freeKittens: 10,
       jobValues: { farmer: 1 },
@@ -222,6 +235,6 @@ describe("smartAssign — catnip positivity guard", () => {
     });
     tasks.smartAssign();
 
-    expect(farmerCount()).toBe(3);
+    expect(farmerCount()).toBe(4);
   });
 });
