@@ -1119,6 +1119,21 @@ SK.Tasks = class {
             }
         }
 
+        // Catnip positivity guard: keep enough farmers that catnip stays positive.
+        // Computed even when farmer.value === 0 so recovery from zero is immediate.
+        // Floor is rawFloor+1 to maintain a positive margin above break-even.
+        const catnipRes = game.resPool.get('catnip');
+        const farmerJobRef = game.village.jobs.find(j => j.name === 'farmer');
+        const perFarmerRate = farmerJobRef
+            ? farmerJobRef.modifiers.catnip * (1 + game.getEffect('catnipRatio')) * fugit
+            : 0;
+        const floors = {};
+        if (farmerJobRef && perFarmerRate > 0) {
+            const nonFarmerCatnip = catnipRes.perTickCached - farmerJobRef.value * perFarmerRate;
+            const rawFloor = Math.ceil(Math.max(0, -nonFarmerCatnip / perFarmerRate));
+            if (rawFloor > 0) floors.farmer = rawFloor + 1;
+        }
+
         /**
          * As a general guideline, smartAssign should only "assign" kittens to
          * jobs, not remove them. However, we make some exceptions:
@@ -1137,9 +1152,15 @@ SK.Tasks = class {
             if (! job.unlocked || ! jobRatio[job.name]) continue;
             let minimum = Math.floor(jobRatio[job.name] * kittens / 2);
             if (limits[job.name]) minimum = Math.min(minimum, limits[job.name]);
+            if (floors[job.name] !== undefined) minimum = Math.max(minimum, floors[job.name]);
             if (job.value < minimum) needs[job.name] = minimum - job.value;
-            if (job.name === 'farmer' && game.resPool.get('catnip').perTickCached < 0) {
-                needs[job.name] ||= 1; // if we're starving, add a farmer
+            if (job.name === 'farmer' && catnipRes.perTickCached < 0) {
+                // Fallback: floor should have caught this, but guard against edge cases
+                // (e.g. perFarmerRate=0) by ensuring needs covers the full deficit.
+                const farmersNeeded = perFarmerRate > 0
+                    ? Math.ceil(-catnipRes.perTickCached / perFarmerRate) + 1
+                    : 1;
+                needs[job.name] = Math.max(needs[job.name] || 0, farmersNeeded);
             }
         }
 
@@ -1164,7 +1185,9 @@ SK.Tasks = class {
         distribution.sort((a, b) => b.cpe - a.cpe);
         untilNeed: while (avails < totalNeed) {
             for (let i=0; i<distribution.length; i+=1) {
-                if (i+1 >= distribution.length || distribution[i].cpe > distribution[i+1].cpe) {
+                const atFloor = floors[distribution[i].name] !== undefined
+                    && distribution[i].count <= floors[distribution[i].name];
+                if (!atFloor && (i+1 >= distribution.length || distribution[i].cpe > distribution[i+1].cpe)) {
                     distribution[i].count -= 1;
                     distribution[i].cpe = distribution[i].count / distribution[i].expected;
                     totalNeed -= 1;
